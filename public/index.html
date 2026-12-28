@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f0c">
+  <title>LIGHT ARENA AR</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23ff7a1a' stroke-width='3'/><path d='M16 1v9M16 22v9M1 16h9M22 16h9' stroke='%23ff7a1a' stroke-width='3'/></svg>">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+</head>
+<body>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="gl"></canvas>
+  <div id="ui">
+    <div id="screens">
+      <section class="screen active" id="s-home">
+        <div class="logo">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="3"/><path d="M32 2v18M32 44v18M2 32h18M44 32h18"/></svg>
+          <h1>LIGHT ARENA <span>AR</span></h1>
+          <p>Duelo 1 contra 1 no seu próprio espaço</p>
+        </div>
+        <nav class="menu">
+          <button class="btn primary" data-act="train">JOGAR <small>treino solo</small></button>
+          <button class="btn" data-act="create">CRIAR SALA</button>
+          <button class="btn" data-act="join">ENTRAR NA SALA</button>
+          <div class="row">
+            <button class="btn ghost" data-act="arsenal">Arsenal</button>
+            <button class="btn ghost" data-act="settings">Configurações</button>
+          </div>
+        </nav>
+        <p class="foot">Jogue em um lugar amplo e livre. Olhe por onde anda.</p>
+      </section>
+
+      <section class="screen" id="s-join">
+        <div class="panel">
+          <h2>Entrar na sala</h2>
+          <label for="code-input">Código de 6 caracteres</label>
+          <input id="code-input" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234">
+          <button class="btn primary" data-act="do-join">ENTRAR</button>
+          <button class="btn ghost" data-act="home">Voltar</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-lobby">
+        <div class="panel">
+          <h2>Sala de espera</h2>
+          <p class="muted">Envie este código ao adversário</p>
+          <div class="code" id="room-code">------</div>
+          <button class="btn ghost" data-act="copy">Copiar código</button>
+          <ul class="players" id="player-list"></ul>
+          <button class="btn primary" id="btn-start" data-act="start" disabled>INICIAR PARTIDA</button>
+          <p class="muted" id="lobby-hint"></p>
+          <button class="btn danger" data-act="leave">SAIR DA SALA</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-prepare">
+        <div class="panel wide">
+          <h2 id="prepare-title">Preparar arena</h2>
+          <div class="modes">
+            <button class="mode" data-mode="ar"><b>Realidade aumentada</b><span id="ar-status">verificando…</span></button>
+            <button class="mode" data-mode="camera"><b>Câmera + sensores</b><span>Vê o ambiente. Você anda com o controle na tela.</span></button>
+            <button class="mode" data-mode="demo"><b>Demonstração</b><span>Campo virtual, sem câmera. Funciona no computador.</span></button>
+          </div>
+          <p class="muted" id="prepare-help"></p>
+          <button class="btn primary" data-act="enter">ENTRAR NA ARENA</button>
+          <button class="btn danger" data-act="leave">Sair</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-arsenal">
+        <div class="arsenal">
+          <h2>Arsenal</h2>
+          <div class="arsenal-info" id="arsenal-info"></div>
+          <div class="arsenal-list" id="arsenal-list"></div>
+          <button class="btn ghost" data-act="home">Voltar</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-settings">
+        <div class="panel">
+          <h2>Configurações</h2>
+          <label>Seu nome <input id="set-name" maxlength="16"></label>
+          <label>Volume <input id="set-volume" type="range" min="0" max="1" step="0.05"></label>
+          <label class="check"><input id="set-mute" type="checkbox"> Silenciar áudio</label>
+          <label>Sensibilidade da mira <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+          <label class="check"><input id="set-vibrate" type="checkbox"> Vibração</label>
+          <label class="check"><input id="set-low" type="checkbox"> Modo desempenho (celulares fracos)</label>
+          <button class="btn primary" data-act="home">SALVAR E VOLTAR</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-result">
+        <div class="result">
+          <h2 id="result-title"></h2>
+          <p id="result-text"></p>
+          <div class="score" id="result-score"></div>
+          <p class="muted">A sala foi encerrada. Para jogar de novo, crie outra.</p>
+          <button class="btn primary" data-act="home">VOLTAR AO INÍCIO</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="hud" hidden>
+      <div id="look"></div>
+      <div id="damage"></div>
+      <div class="top">
+        <div class="hp me"><span id="name-me">Você</span><div class="bar"><i id="bar-me"></i></div><b id="hp-me">200/200</b></div>
+        <button class="icon" id="btn-menu" aria-label="Menu">☰</button>
+        <div class="hp foe"><span id="name-foe">Adversário</span><div class="bar"><i id="bar-foe"></i></div><b id="hp-foe">200/200</b></div>
+      </div>
+      <div id="crosshair" class="pistol"><i></i><i></i><i></i><i></i><em></em></div>
+      <div id="hitmarker">✕</div>
+      <div id="arrow" hidden>▲</div>
+      <div id="message"></div>
+      <div id="stick"><i></i></div>
+      <div id="weapons"></div>
+      <div class="ammo"><b id="ammo">15</b><span id="ammo-max">/ 15</span><small id="weapon-name">Pistola</small></div>
+      <button id="btn-reload">RECARREGAR</button>
+      <button id="btn-fire">FOGO</button>
+      <div id="calib" hidden>
+        <h3 id="calib-title"></h3>
+        <p id="calib-text"></p>
+        <button class="btn primary" id="btn-mark">MARCAR PONTO</button>
+        <button class="btn ghost" id="btn-mark-phone">Sem detecção? Segure o celular na altura do peito, bem acima do ponto, e toque aqui</button>
+      </div>
+      <div id="pause" hidden>
+        <div class="panel">
+          <h2>Menu</h2>
+          <button class="btn primary" id="btn-resume">CONTINUAR</button>
+          <button class="btn" id="btn-recenter">Centralizar / recalibrar</button>
+          <button class="btn" id="btn-mute">Ligar/desligar som</button>
+          <button class="btn danger" id="btn-quit">SAIR DA PARTIDA</button>
+          <p class="muted" id="pause-note"></p>
+        </div>
+      </div>
+    </div>
+    <div id="toast" role="status"></div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
