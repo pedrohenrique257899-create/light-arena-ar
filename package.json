@@ -1,0 +1,16 @@
+{
+  "name": "light-arena-ar",
+  "version": "1.0.0",
+  "description": "Duelo X1 em realidade aumentada",
+  "type": "module",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node test/rules.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "socket.io": "^4.8.4",
+    "three": "0.186.1"
+  }
+}
